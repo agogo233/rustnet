@@ -2,21 +2,19 @@
 
 RustNet uses GitHub Actions to automatically build and upload packages to Ubuntu PPA.
 
-## Quick Start
+## Release Trigger
 
-Push a git tag to trigger automatic PPA release:
+The release workflow calls `ppa-release.yml` after a GitHub release is
+published. Maintainers can also dispatch `ppa-release.yml` for one Ubuntu
+series. See [RELEASE.md](../RELEASE.md) for the full release sequence.
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+The workflow builds and uploads source packages for these Ubuntu series:
 
-This automatically builds and uploads source packages for both supported Ubuntu series:
-
-- Ubuntu 25.10 (Questing Quokka)
+- Ubuntu 22.04 LTS (Jammy Jellyfish)
+- Ubuntu 24.04 LTS (Noble Numbat)
 - Ubuntu 26.04 LTS (Resolute Raccoon)
 
-Both series ship `rustc-1.88` / `cargo-1.88`, which is the minimum required for the let-chains feature used by the project (see `rust-version` in `Cargo.toml`).
+Each series ships versioned `rustc`/`cargo` packages satisfying the Rust 1.88 minimum required for the let-chains feature used by the project (see `rust-version` in `Cargo.toml`). The workflow pins the toolchain per series (Jammy: 1.89, Noble: 1.89, Resolute: 1.91).
 
 ## GitHub Secrets Setup
 
@@ -54,8 +52,25 @@ sudo apt install rustnet
 - **Binary**: rustnet
 - **Maintainer**: Marco Cadetg <cadetg@gmail.com>
 - **PPA**: https://launchpad.net/~domcyrus/+archive/ubuntu/rustnet
-- **Supported**: Ubuntu 25.10 (Questing) and 26.04 LTS (Resolute)
-- **Architectures**: amd64, arm64, armhf
+- **Supported**: Ubuntu 22.04 LTS (Jammy), 24.04 LTS (Noble) and 26.04 LTS (Resolute)
+- **Build processors enabled**: amd64, arm64, armhf, and amd64v3 (for Resolute); package availability depends on successful build and publication
+
+## Publishing the amd64v3 variant
+
+Keep the PPA's `amd64v3` build processor enabled for Resolute alongside
+`amd64`, `arm64`, and `armhf`. This Launchpad setting lets variant-enabled
+APT clients use the normal PPA installation commands without an architecture
+override.
+
+For an existing source missing a variant build, use
+[Copy packages](https://launchpad.net/~domcyrus/+archive/ubuntu/rustnet/+copy-packages)
+with **This PPA**, **The same series**, and **Copy existing binaries**.
+A source-only rebuild copy is rejected when that version already has binaries.
+
+A successful build must also finish publication. Check the
+[variant index](https://ppa.launchpadcontent.net/domcyrus/rustnet/ubuntu/dists/resolute/main/binary-amd64v3/Packages.gz),
+then verify `apt-cache policy rustnet` selects it after `sudo apt update` on
+Ubuntu 26.04 with `APT::Architecture-Variants "amd64v3";` enabled.
 
 ## Workflow
 

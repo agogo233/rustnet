@@ -6,7 +6,6 @@ edition.workspace = true
 rust-version.workspace = true
 description = "libpcap/Npcap-based packet-capture backend for rustnet: device selection, BPF filters, macOS PKTAP, TUN/TAP, and a raw-frame reader"
 repository.workspace = true
-homepage.workspace = true
 documentation = "https://docs.rs/rustnet-capture"
 readme = "README.md"
 license.workspace = true
@@ -24,4 +23,18 @@ path = "src/lib.rs"
 [dependencies]
 anyhow.workspace = true
 log.workspace = true
-pcap = "2.4.0"
+pcap.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_System_Threading",
+] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { workspace = true, features = ["Win32_Security"] }
