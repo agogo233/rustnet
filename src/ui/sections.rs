@@ -5,21 +5,18 @@ use ratatui::{Frame, layout::Rect, text::Span};
 
 use super::{
     ActivitySection, ClickAction, ClickableRegions, DetailsSection, Effect, GraphSection, HostView,
-    OverviewSection, UiState,
+    Lang, OverviewSection, UiState,
     widgets::tab_strip::{self, TabStrip},
 };
 
 pub(super) const SECTION_KEYS: &str = "v/V";
-pub(super) const SECTION_HELP: (&str, &str) = (
-    SECTION_KEYS,
-    "Next/previous section; click a section name to select it",
-);
 
 impl UiState {
     pub(super) fn sections(&self) -> (&'static [&'static str], usize) {
-        match self.selected_tab {
-            0 => (&["Connections", "System"], self.overview_section as usize),
-            1 => (
+        match (self.selected_tab, self.lang) {
+            (0, Lang::En) => (&["Connections", "System"], self.overview_section as usize),
+            (0, Lang::Zh) => (&["连接", "系统"], self.overview_section as usize),
+            (1, Lang::En) => (
                 &[
                     "Connection",
                     "Network",
@@ -30,16 +27,26 @@ impl UiState {
                 ],
                 self.details_section.index(),
             ),
-            2 => (&["Applications", "Capture"], self.activity_section as usize),
-            3 => (
+            (1, Lang::Zh) => (
+                &["连接", "网络", "进程", "应用", "健康", "流量"],
+                self.details_section.index(),
+            ),
+            (2, Lang::En) => (&["Applications", "Capture"], self.activity_section as usize),
+            (2, Lang::Zh) => (&["应用", "采集"], self.activity_section as usize),
+            (3, Lang::En) => (
                 &["Traffic", "Health", "Distribution"],
                 self.graph_section as usize,
             ),
-            4 => (
+            (3, Lang::Zh) => (&["流量", "健康", "分布"], self.graph_section as usize),
+            (4, Lang::En) => (
                 &["Findings", "Sockets", "Interfaces", "DNS resolvers"],
                 self.host_view as usize,
             ),
-            _ => (&[], 0),
+            (4, Lang::Zh) => (
+                &["发现", "套接字", "接口", "DNS 解析器"],
+                self.host_view as usize,
+            ),
+            (_, _) => (&[], 0),
         }
     }
 
@@ -150,7 +157,10 @@ pub(super) fn draw_selector(
             super::theme::fg(badge.level().color()),
         )
     });
-    let width = labels.iter().map(|label| label.len()).sum::<usize>()
+    let width = labels
+        .iter()
+        .map(|label| super::format::cell_width(label))
+        .sum::<usize>()
         + findings_suffix.as_ref().map_or(0, Span::width)
         + labels.len().saturating_sub(1) * 3;
     let mut strip = TabStrip::new(Span::raw(""));

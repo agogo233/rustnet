@@ -132,6 +132,9 @@ pub fn set_no_color(enabled: bool) {
     NO_COLOR.store(enabled, Ordering::Relaxed);
 }
 
+mod i18n;
+pub use i18n::{Lang, pick, tab_titles, tab_titles_short};
+
 mod state;
 pub(crate) use crate::network::process_activity::process_group_label;
 pub use state::{
@@ -379,7 +382,7 @@ pub fn draw(
         let frame =
             std::time::Duration::from_millis(elapsed.as_millis() as u64 / FRAME_MS * FRAME_MS);
         ui_state.bar_animations.finish_frame();
-        draw_loading_screen(f, frame);
+        draw_loading_screen(f, frame, ui_state.lang);
         return Ok(());
     }
 
@@ -390,7 +393,7 @@ pub fn draw(
     // A capture failure can need a second row, so the status bar is measured
     // before the layout is split.
     let capture_error = app.capture_error();
-    let status_height = status_bar_height(capture_error.as_deref(), f.area().width);
+    let status_height = status_bar_height(capture_error.as_deref(), f.area().width, ui_state.lang);
 
     let chunks = if ui_state.filter_row_visible() {
         Layout::default()
@@ -626,17 +629,18 @@ mod tests {
     fn test_sort_column_display_names() {
         use SortColumn::*;
 
-        assert_eq!(CreatedAt.display_name(), "Time");
-        assert_eq!(BandwidthTotal.display_name(), "Bandwidth Total");
-        assert_eq!(Process.display_name(), "Process");
-        assert_eq!(LocalAddress.display_name(), "Local Addr");
-        assert_eq!(RemoteAddress.display_name(), "Remote Addr");
-        assert_eq!(Location.display_name(), "Location");
-        assert_eq!(Application.display_name(), "Application");
-        assert_eq!(Service.display_name(), "Service");
-        assert_eq!(State.display_name(), "State");
-        assert_eq!(Rtt.display_name(), "RTT");
-        assert_eq!(Health.display_name(), "Health");
+        let en = Lang::En;
+        assert_eq!(CreatedAt.display_name(en), "Time");
+        assert_eq!(BandwidthTotal.display_name(en), "Bandwidth Total");
+        assert_eq!(Process.display_name(en), "Process");
+        assert_eq!(LocalAddress.display_name(en), "Local Addr");
+        assert_eq!(RemoteAddress.display_name(en), "Remote Addr");
+        assert_eq!(Location.display_name(en), "Location");
+        assert_eq!(Application.display_name(en), "Application");
+        assert_eq!(Service.display_name(en), "Service");
+        assert_eq!(State.display_name(en), "State");
+        assert_eq!(Rtt.display_name(en), "RTT");
+        assert_eq!(Health.display_name(en), "Health");
     }
 
     #[test]

@@ -7,7 +7,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashSet, VecDeque};
 
 use crate::network::time_window::TimeWindow;
-use crate::ui::RateUnit;
+use crate::ui::{Lang, RateUnit, pick};
 use ratatui::layout::Rect;
 
 #[cfg(test)]
@@ -33,10 +33,10 @@ impl ActivityDirection {
         }
     }
 
-    pub fn display_name_with_rate(self) -> &'static str {
+    pub fn display_name_with_rate(self, lang: Lang) -> &'static str {
         match self {
-            Self::Egress => "Egress (TX)",
-            Self::Ingress => "Ingress (RX)",
+            Self::Egress => pick(lang, "Egress (TX)", "出站 (TX)"),
+            Self::Ingress => pick(lang, "Ingress (RX)", "入站 (RX)"),
         }
     }
 
@@ -203,12 +203,12 @@ impl DnsSort {
         }
     }
 
-    pub fn display_name(self) -> &'static str {
+    pub fn display_name(self, lang: Lang) -> &'static str {
         match self {
-            Self::Lookups => "lookups",
-            Self::Nxdomain => "NXDOMAIN",
-            Self::Failures => "failures",
-            Self::Latency => "p95 latency",
+            Self::Lookups => pick(lang, "lookups", "查询数"),
+            Self::Nxdomain => pick(lang, "NXDOMAIN", "NXDOMAIN"),
+            Self::Failures => pick(lang, "failures", "失败数"),
+            Self::Latency => pick(lang, "p95 latency", "P95 延迟"),
         }
     }
 }
@@ -280,31 +280,31 @@ impl ActivitySort {
         }
     }
 
-    pub fn display_name(self, direction: ActivityDirection) -> &'static str {
+    pub fn display_name(self, direction: ActivityDirection, lang: Lang) -> &'static str {
         match self {
             Self::RetainedTx => match direction {
-                ActivityDirection::Egress => "Retained TX",
-                ActivityDirection::Ingress => "Retained RX",
+                ActivityDirection::Egress => pick(lang, "Retained TX", "保留发送"),
+                ActivityDirection::Ingress => pick(lang, "Retained RX", "保留接收"),
             },
             Self::WindowTx => match direction {
-                ActivityDirection::Egress => "60s TX",
-                ActivityDirection::Ingress => "60s RX",
+                ActivityDirection::Egress => pick(lang, "60s TX", "60秒发送"),
+                ActivityDirection::Ingress => pick(lang, "60s RX", "60秒接收"),
             },
             Self::CurrentTx => match direction {
-                ActivityDirection::Egress => "TX Rate",
-                ActivityDirection::Ingress => "RX Rate",
+                ActivityDirection::Egress => pick(lang, "TX Rate", "发送速率"),
+                ActivityDirection::Ingress => pick(lang, "RX Rate", "接收速率"),
             },
             Self::AverageTx => match direction {
-                ActivityDirection::Egress => "2s Avg TX",
-                ActivityDirection::Ingress => "2s Avg RX",
+                ActivityDirection::Egress => pick(lang, "2s Avg TX", "2秒平均发送"),
+                ActivityDirection::Ingress => pick(lang, "2s Avg RX", "2秒平均接收"),
             },
             Self::PeakTx => match direction {
-                ActivityDirection::Egress => "Peak TX",
-                ActivityDirection::Ingress => "Peak RX",
+                ActivityDirection::Egress => pick(lang, "Peak TX", "峰值发送"),
+                ActivityDirection::Ingress => pick(lang, "Peak RX", "峰值接收"),
             },
-            Self::Connections => "Connections",
-            Self::Destinations => "Destinations",
-            Self::Process => "Process",
+            Self::Connections => pick(lang, "Connections", "连接数"),
+            Self::Destinations => pick(lang, "Destinations", "目的数"),
+            Self::Process => pick(lang, "Process", "进程"),
         }
     }
 }
@@ -481,19 +481,19 @@ impl SortColumn {
         }
     }
 
-    pub fn display_name(self) -> &'static str {
+    pub fn display_name(self, lang: Lang) -> &'static str {
         match self {
-            Self::CreatedAt => "Time",
-            Self::BandwidthTotal => "Bandwidth Total",
-            Self::Process => "Process",
-            Self::LocalAddress => "Local Addr",
-            Self::RemoteAddress => "Remote Addr",
-            Self::Location => "Location",
-            Self::Application => "Application",
-            Self::Service => "Service",
-            Self::State => "State",
-            Self::Rtt => "RTT",
-            Self::Health => "Health",
+            Self::CreatedAt => pick(lang, "Time", "时间"),
+            Self::BandwidthTotal => pick(lang, "Bandwidth Total", "总带宽"),
+            Self::Process => pick(lang, "Process", "进程"),
+            Self::LocalAddress => pick(lang, "Local Addr", "本地地址"),
+            Self::RemoteAddress => pick(lang, "Remote Addr", "远端地址"),
+            Self::Location => pick(lang, "Location", "位置"),
+            Self::Application => pick(lang, "Application", "应用"),
+            Self::Service => pick(lang, "Service", "服务"),
+            Self::State => pick(lang, "State", "状态"),
+            Self::Rtt => pick(lang, "RTT", "往返"),
+            Self::Health => pick(lang, "Health", "健康"),
         }
     }
 }
@@ -672,6 +672,8 @@ pub struct UiState {
     pub default_graph_mirrored: bool,
     /// Display unit scale for live traffic rates (`bytes` or SI `bits`).
     pub rate_unit: RateUnit,
+    /// Interface language for all TUI copy.
+    pub lang: Lang,
     pub graph_states_scroll: PaneScroll,
     /// Whether the last Graph frame showed only the selected section.
     pub graph_compact: Cell<bool>,
@@ -756,6 +758,7 @@ impl Default for UiState {
             graph_mirrored: true,
             default_graph_mirrored: true,
             rate_unit: RateUnit::default(),
+            lang: Lang::En,
             graph_states_scroll: PaneScroll::default(),
             graph_compact: Cell::new(false),
             graph_animation_visible: Cell::new(false),
@@ -825,6 +828,7 @@ impl UiState {
             graph_mirrored: config.mirrored_traffic_graph,
             default_graph_mirrored: config.mirrored_traffic_graph,
             rate_unit,
+            lang: config.lang.as_deref().map(Lang::from).unwrap_or_default(),
             ..Self::default()
         }
     }
@@ -1709,10 +1713,10 @@ mod tests {
     #[test]
     fn activity_direction_keeps_semantic_and_counter_names_paired() {
         let direction = ActivityDirection::Egress;
-        assert_eq!(direction.display_name_with_rate(), "Egress (TX)");
+        assert_eq!(direction.display_name_with_rate(Lang::En), "Egress (TX)");
         assert_eq!(direction.toggle(), ActivityDirection::Ingress);
         assert_eq!(
-            ActivitySort::RetainedTx.display_name(ActivityDirection::Ingress),
+            ActivitySort::RetainedTx.display_name(ActivityDirection::Ingress, Lang::En),
             "Retained RX"
         );
     }

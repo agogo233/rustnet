@@ -18,6 +18,10 @@ pub const THEME_PRESETS: [&str; 6] = [
 /// `ui::format` asserts the list stays in sync with `RateUnit::ALL`.
 pub const RATE_UNITS: [&str; 2] = ["bytes", "bits"];
 
+/// Supported interface languages. Spelled out as literals because build.rs
+/// `include!`s this file; `zh-CN` is accepted by `Lang::from` as an alias.
+pub const LANGS: [&str; 2] = ["en", "zh"];
+
 #[cfg(target_os = "linux")]
 const INTERFACE_HELP: &str = "Network interface to monitor (use \"any\" to capture all interfaces)";
 
@@ -211,6 +215,14 @@ pub fn build_cli() -> Command {
                 .value_name("UNIT")
                 .help("Traffic rate display units: bytes (default: B/s, KiB/s, MiB/s) or bits (SI: bps, kbps, Mbps, Gbps). Overrides [view] rate_unit in the config file (~/.config/rustnet/config.toml)")
                 .value_parser(RATE_UNITS)
+                .required(false),
+        )
+        .arg(
+            Arg::new("lang")
+                .long("lang")
+                .value_name("LANG")
+                .help("Interface language: en (English) or zh (Chinese). Overrides [view] lang in the config file (~/.config/rustnet/config.toml), which also accepts the zh-CN alias")
+                .value_parser(LANGS)
                 .required(false),
         )
         .arg(

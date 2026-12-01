@@ -12,7 +12,7 @@ use ratatui::{
     widgets::Paragraph,
 };
 
-use crate::ui::{panel_block, theme, widgets::braille_graph};
+use crate::ui::{Lang, panel_block, pick, theme, widgets::braille_graph};
 
 /// Braille spinner frames, advanced every [`FRAME_MS`] of splash time.
 const SPINNER: [char; 8] = ['⣾', '⣽', '⣻', '⢿', '⡿', '⣟', '⣯', '⣷'];
@@ -28,7 +28,7 @@ const SHIMMER_SPEED: f64 = 0.7;
 /// that the crest reads as one band sliding along the text.
 const SHIMMER_STEP: f64 = 0.045;
 
-pub(in crate::ui) fn draw_loading_screen(f: &mut Frame, elapsed: Duration) {
+pub(in crate::ui) fn draw_loading_screen(f: &mut Frame, elapsed: Duration, lang: Lang) {
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -47,14 +47,25 @@ pub(in crate::ui) fn draw_loading_screen(f: &mut Frame, elapsed: Duration) {
     let spinner = SPINNER[(elapsed.as_millis() as u64 / FRAME_MS) as usize % SPINNER.len()];
 
     let mut headline = vec![Span::styled(format!("{spinner} "), theme::bold_fg(glow))];
-    headline.extend(shimmer_spans("Loading network connections...", secs));
+    headline.extend(shimmer_spans(
+        pick(
+            lang,
+            "Loading network connections...",
+            "正在加载网络连接...",
+        ),
+        secs,
+    ));
 
     let loading_text = vec![
         Line::from(""),
         Line::from(headline),
         Line::from(""),
         Line::from(vec![Span::styled(
-            "Preparing capture and process attribution",
+            pick(
+                lang,
+                "Preparing capture and process attribution",
+                "正在准备抓包与进程归属",
+            ),
             theme::fg(theme::muted()),
         )]),
     ];

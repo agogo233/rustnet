@@ -176,6 +176,16 @@ pub fn run() -> Result<()> {
         });
         user_config.rate_unit = Some(rate_unit.as_str().to_string());
         info!("Using {rate_unit:?} rate units");
+
+        // Interface language: CLI --lang > config file > en default.
+        let lang_name = matches
+            .get_one::<String>("lang")
+            .map(String::as_str)
+            .or(user_config.lang.as_deref())
+            .unwrap_or("en");
+        let lang = ui::Lang::from(lang_name);
+        info!("Using interface language: {}", lang.as_str());
+        user_config.lang = Some(lang.as_str().to_string());
     }
 
     if matches.get_flag("no-geoip") {

@@ -32,7 +32,7 @@ use crate::network::types::{AddrKind, ApplicationProtocol, Connection, Protocol}
 use crate::ui::{
     ClickAction, ClickableRegions, NONE_PLACEHOLDER, RateUnit, SortColumn, UiState, dpi_color,
     format::{format_countdown, format_rate_compact, format_rtt_compact, truncate_with_ellipsis},
-    state_color, theme,
+    pick, state_color, theme,
     trend::{IDLE as TREND_IDLE, TREND_SAMPLES, trend_line},
     widgets::scrollbar::draw_scrollbar,
 };
@@ -346,25 +346,26 @@ fn remote_display(
 
 /// Header label for a column. Short on purpose, no " Address" suffixes.
 fn header_label(id: ColumnId, ui_state: &UiState) -> &'static str {
+    let lang = ui_state.lang;
     match id {
         // Leading space mirrors the stripe gutter so the label sits over
         // the process names.
-        ColumnId::Process => " Process",
-        ColumnId::Remote => "Remote",
-        ColumnId::Local => "Local",
-        ColumnId::Location => "Loc",
+        ColumnId::Process => pick(lang, " Process", " 进程"),
+        ColumnId::Remote => pick(lang, "Remote", "远端"),
+        ColumnId::Local => pick(lang, "Local", "本地"),
+        ColumnId::Location => pick(lang, "Loc", "位置"),
         ColumnId::Service => {
             if ui_state.show_port_numbers {
-                "Port"
+                pick(lang, "Port", "端口")
             } else {
-                "Service"
+                pick(lang, "Service", "服务")
             }
         }
-        ColumnId::Application => "App",
-        ColumnId::State => "State",
-        ColumnId::Rtt => "RTT",
-        ColumnId::Health => "Hlth",
-        ColumnId::Trend => "Trend",
+        ColumnId::Application => pick(lang, "App", "应用"),
+        ColumnId::State => pick(lang, "State", "状态"),
+        ColumnId::Rtt => pick(lang, "RTT", "往返"),
+        ColumnId::Health => pick(lang, "Hlth", "健康"),
+        ColumnId::Trend => pick(lang, "Trend", "趋势"),
         ColumnId::Bandwidth => "", // built as spans in build_header
     }
 }

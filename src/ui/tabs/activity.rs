@@ -733,7 +733,7 @@ fn draw_process_details(
     }
     for direction in [ActivityDirection::Egress, ActivityDirection::Ingress] {
         lines.push(rule(inner.width.saturating_sub(2)));
-        lines.push(heading(direction.display_name_with_rate()));
+        lines.push(heading(direction.display_name_with_rate(state.lang)));
         lines.extend([
             field(
                 "Current rate",
@@ -929,7 +929,7 @@ fn draw_process_table(
     let title = format!(
         " {label} · {} · {} {}",
         direction.rate_label(),
-        state.activity_sort.display_name(direction),
+        state.activity_sort.display_name(direction, state.lang),
         if state.activity_sort_ascending {
             "↑"
         } else {

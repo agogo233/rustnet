@@ -10,7 +10,7 @@ use arboard::Clipboard;
 use log::{error, info};
 
 use crate::app::App;
-use crate::ui::UiState;
+use crate::ui::{UiState, pick};
 
 /// Whether the system clipboard can be reached at all. Landlock's
 /// filesystem and IPC-scope restrictions both sever the path to the display
@@ -60,17 +60,37 @@ pub fn copy_to_clipboard(text: &str, display_msg: &str, ui_state: &mut UiState, 
     match result {
         Ok(()) => {
             info!("Copied to clipboard: {}", display_msg);
-            ui_state.clipboard_message = Some((format!("Copied: {}", display_msg), Instant::now()));
+            ui_state.clipboard_message = Some((
+                format!(
+                    "{} {}",
+                    pick(ui_state.lang, "Copied:", "已复制:"),
+                    display_msg
+                ),
+                Instant::now(),
+            ));
         }
         Err(e) => {
             #[cfg(target_os = "linux")]
             let msg = if !clipboard_available(app) {
-                "Clipboard unavailable (sandbox active). Use --no-sandbox to enable.".to_string()
+                pick(
+                    ui_state.lang,
+                    "Clipboard unavailable (sandbox active). Use --no-sandbox to enable.",
+                    "剪贴板不可用（沙箱已启用）。请使用 --no-sandbox 开启。",
+                )
+                .to_string()
             } else {
-                format!("Clipboard error: {}", e)
+                format!(
+                    "{} {}",
+                    pick(ui_state.lang, "Clipboard error:", "剪贴板错误:"),
+                    e
+                )
             };
             #[cfg(not(target_os = "linux"))]
-            let msg = format!("Clipboard error: {}", e);
+            let msg = format!(
+                "{} {}",
+                pick(ui_state.lang, "Clipboard error:", "剪贴板错误:"),
+                e
+            );
 
             error!("{}", msg);
             ui_state.clipboard_message = Some((msg, Instant::now()));

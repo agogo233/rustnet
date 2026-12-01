@@ -46,6 +46,7 @@ struct RawView {
     group_by_process: bool,
     mirrored_traffic_graph: bool,
     rate_unit: Option<String>,
+    lang: Option<String>,
 }
 
 impl Default for RawView {
@@ -54,6 +55,7 @@ impl Default for RawView {
             group_by_process: false,
             mirrored_traffic_graph: true,
             rate_unit: None,
+            lang: None,
         }
     }
 }
@@ -82,6 +84,7 @@ pub struct UserConfig {
     pub group_by_process: bool,
     pub mirrored_traffic_graph: bool,
     pub rate_unit: Option<String>,
+    pub lang: Option<String>,
 }
 
 impl Default for UserConfig {
@@ -93,6 +96,7 @@ impl Default for UserConfig {
             group_by_process: false,
             mirrored_traffic_graph: true,
             rate_unit: None,
+            lang: None,
         }
     }
 }
@@ -171,6 +175,7 @@ fn parse(contents: &str) -> Result<UserConfig, String> {
         group_by_process: raw.view.group_by_process,
         mirrored_traffic_graph: raw.view.mirrored_traffic_graph,
         rate_unit: raw.view.rate_unit,
+        lang: raw.view.lang,
     })
 }
 

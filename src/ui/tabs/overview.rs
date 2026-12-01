@@ -30,7 +30,7 @@ use crate::ui::{
         render_row_table, select_columns, visible_window,
     },
     format::{format_rate, format_rtt_compact, truncate_with_ellipsis},
-    section_header, section_title,
+    pick, section_header, section_title,
     state::ProcessGroupStats,
     theme,
     trend::trend_line,
@@ -232,7 +232,7 @@ impl Component for OverviewTab {
                 ctx.ui_state.cycle_sort_column();
                 info!(
                     "Sort column: {} ({})",
-                    ctx.ui_state.sort_column.display_name(),
+                    ctx.ui_state.sort_column.display_name(ctx.ui_state.lang),
                     if ctx.ui_state.sort_ascending {
                         "ascending"
                     } else {
@@ -251,7 +251,7 @@ impl Component for OverviewTab {
                     } else {
                         "descending"
                     },
-                    ctx.ui_state.sort_column.display_name()
+                    ctx.ui_state.sort_column.display_name(ctx.ui_state.lang)
                 );
                 Some(vec![Effect::RefreshData])
             }
@@ -644,8 +644,9 @@ fn connections_title<'a>(
         };
         spans.push(Span::styled(
             format!(
-                " · sort {} {}",
-                ui_state.sort_column.display_name(),
+                " {} {} {}",
+                pick(ui_state.lang, "· sort", "· 排序"),
+                ui_state.sort_column.display_name(ui_state.lang),
                 direction
             ),
             theme::fg(theme::muted()),

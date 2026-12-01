@@ -531,7 +531,10 @@ fn draw_dns_questions(
         Line::from(vec![
             section_title(format!(" Question Names ({})", snapshot.window_label())),
             Span::styled(
-                format!("  sort: {}", ctx.ui_state.dns_sort.display_name()),
+                format!(
+                    "  sort: {}",
+                    ctx.ui_state.dns_sort.display_name(ctx.ui_state.lang)
+                ),
                 theme::fg(theme::muted()),
             ),
         ]),

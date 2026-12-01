@@ -11,7 +11,7 @@
 
 use ratatui::{Frame, layout::Rect, text::Span};
 
-use crate::ui::{ClickAction, ClickableRegions, UiState, theme};
+use crate::ui::{ClickAction, ClickableRegions, UiState, tab_titles, tab_titles_short, theme};
 
 pub(crate) const TAB_TITLES: [&str; 5] =
     ["Overview", "Details", "Activity", "Graph", "Health & Host"];
@@ -105,12 +105,14 @@ pub(in crate::ui) fn draw_tabs(
     let short_labels = area.width < 68;
     let numbers_only = area.width < 48;
     let health_badge = ui_state.health_badge.get();
-    for (i, title) in TAB_TITLES.iter().enumerate() {
+    let titles = tab_titles(ui_state.lang);
+    let short_titles = tab_titles_short(ui_state.lang);
+    for (i, title) in titles.iter().enumerate() {
         // Numbered titles: the 1-5 jump shortcut becomes discoverable.
         let title = if numbers_only {
             ""
         } else if short_labels {
-            ["Ovr", "Dtl", "Act", "Graph", "Health"][i]
+            short_titles[i]
         } else {
             title
         };
