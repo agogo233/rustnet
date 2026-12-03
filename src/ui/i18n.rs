@@ -19,6 +19,14 @@ impl Lang {
             Lang::Zh => "zh",
         }
     }
+
+    /// 在两种语言之间切换，供运行时热键使用。
+    pub fn toggle(self) -> Self {
+        match self {
+            Lang::En => Lang::Zh,
+            Lang::Zh => Lang::En,
+        }
+    }
 }
 
 /// 解析语言标识：`zh`、`zh-CN` 及大小写变体映射为 `Zh`，其余回退为 `En`。
@@ -77,5 +85,12 @@ mod tests {
     fn pick_returns_requested_language() {
         assert_eq!(pick(Lang::En, "Overview", "总览"), "Overview");
         assert_eq!(pick(Lang::Zh, "Overview", "总览"), "总览");
+    }
+
+    #[test]
+    fn toggle_swaps_the_language_and_round_trips() {
+        assert_eq!(Lang::En.toggle(), Lang::Zh);
+        assert_eq!(Lang::Zh.toggle(), Lang::En);
+        assert_eq!(Lang::En.toggle().toggle(), Lang::En);
     }
 }

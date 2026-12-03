@@ -221,7 +221,7 @@ pub fn build_cli() -> Command {
             Arg::new("lang")
                 .long("lang")
                 .value_name("LANG")
-                .help("Interface language: en (English) or zh (Chinese). Overrides [view] lang in the config file (~/.config/rustnet/config.toml), which also accepts the zh-CN alias")
+                .help("Interface language: en (English) or zh (Chinese). Overrides [view] lang in the config file (~/.config/rustnet/config.toml), which also accepts the zh-CN alias. An explicit --lang is a one-off override: switching the language in the TUI is then not written back")
                 .value_parser(LANGS)
                 .required(false),
         )

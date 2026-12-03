@@ -4,10 +4,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::Result;
-use log::{error, info};
+use log::{error, info, warn};
 
-use crate::{app, network, ui};
-use ui::{clear_all_with_confirmation, copy_to_clipboard, sort_connections};
+use crate::{app, config, network, ui};
+use ui::{clear_all_with_confirmation, copy_to_clipboard, pick, sort_connections};
 
 // Keep sampling independent from animation. Only visible scrolling graphs need
 // a 20 fps heartbeat; settled bars retain the lower terminal repaint cost.
@@ -28,6 +28,7 @@ pub(crate) fn run<B: ratatui::prelude::Backend>(
     app: &app::App,
     shutdown_requested: &AtomicBool,
     user_config: &crate::config::UserConfig,
+    lang_from_cli: bool,
 ) -> Result<()>
 where
     <B as ratatui::prelude::Backend>::Error: Send + Sync + 'static,
@@ -397,6 +398,48 @@ where
                             (KeyCode::Char('h'), _) => {
                                 ui_state.show_help = true;
                                 ui_state.help_scroll.reset();
+                            }
+
+                            // Interface language. `L` is not bound by any tab,
+                            // so it reaches this fallback from everywhere
+                            // except filter mode, where it stays a text
+                            // character for the filter query. Only the plain
+                            // and shifted key are matched, so Ctrl+L and
+                            // Alt+L keep their terminal meaning.
+                            (KeyCode::Char('L'), KeyModifiers::NONE | KeyModifiers::SHIFT) => {
+                                ui_state.lang = ui_state.lang.toggle();
+                                let lang = ui_state.lang;
+                                let message = if lang_from_cli {
+                                    // An explicit `--lang` is a one-off
+                                    // override; do not overwrite the stored
+                                    // preference with it.
+                                    pick(
+                                        lang,
+                                        "Language: English (not saved; --lang overrides the config)",
+                                        "语言：中文（未保存；--lang 优先于配置文件）",
+                                    )
+                                    .to_string()
+                                } else {
+                                    match config::persist_lang(lang.as_str()) {
+                                        Ok(()) => pick(
+                                            lang,
+                                            "Language: English (saved)",
+                                            "语言：中文（已保存）",
+                                        )
+                                        .to_string(),
+                                        Err(e) => {
+                                            warn!("Cannot save the interface language: {e}");
+                                            let prefix = pick(
+                                                lang,
+                                                "Cannot save the language setting: ",
+                                                "无法保存语言设置：",
+                                            );
+                                            format!("{prefix}{e}")
+                                        }
+                                    }
+                                };
+                                info!("Interface language switched to {}", lang.as_str());
+                                ui_state.clipboard_message = Some((message, Instant::now()));
                             }
 
                             // x and Esc keep cross-tab fallbacks here so

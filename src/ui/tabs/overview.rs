@@ -108,7 +108,7 @@ impl Component for OverviewTab {
                 // Only global controls can act while the connection list lacks focus.
                 KeyCode::Tab
                 | KeyCode::BackTab
-                | KeyCode::Char('q' | 'h' | 'x' | '1'..='5' | '[' | ']') => None,
+                | KeyCode::Char('q' | 'h' | 'x' | 'L' | '1'..='5' | '[' | ']') => None,
                 KeyCode::Char('c') if key.modifiers == KeyModifiers::CONTROL => None,
                 _ => Some(Vec::new()),
             };

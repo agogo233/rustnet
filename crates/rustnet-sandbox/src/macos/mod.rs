@@ -14,7 +14,8 @@
 //! - Network: Outbound TCP/UDP connections blocked, optionally allowing DNS
 //!   traffic only to destination port 53
 //! - Filesystem writes: Credential directories blocked (~/.ssh, ~/.aws, etc.)
-//! - Filesystem writes: Only configured log and PCAP export paths writable
+//! - Filesystem writes: Only configured write paths (e.g. the config
+//!   directory) and the already-open log and PCAP export descriptors
 //!
 //! The uid drop runs BEFORE Seatbelt so the profile does not need to allow
 //! the setuid/setgid syscalls. Without the `macos-sandbox` feature only the

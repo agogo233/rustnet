@@ -124,6 +124,10 @@ pub fn run() -> Result<()> {
     }
 
     let mut user_config = config::UserConfig::default();
+    // Whether the language came from an explicit `--lang` on the command
+    // line; such a run is a one-off override and must not overwrite the
+    // stored preference when the user switches language in the TUI.
+    let mut lang_from_cli = false;
     if !headless {
         // Check NO_COLOR environment variable and --no-color flag (https://no-color.org)
         let no_color =
@@ -178,8 +182,11 @@ pub fn run() -> Result<()> {
         info!("Using {rate_unit:?} rate units");
 
         // Interface language: CLI --lang > config file > en default.
-        let lang_name = matches
-            .get_one::<String>("lang")
+        let cli_lang = matches.get_one::<String>("lang");
+        // An explicit `--lang` is a one-off override, so the runtime language
+        // switch must not overwrite the stored preference.
+        lang_from_cli = cli_lang.is_some();
+        let lang_name = cli_lang
             .map(String::as_str)
             .or(user_config.lang.as_deref())
             .unwrap_or("en");
@@ -282,6 +289,20 @@ pub fn run() -> Result<()> {
         app::App::new_with_preopened_pcap(config.clone(), output_handles, pcap_export_file)?;
     let (process_status, capture_status) = app.start()?;
     info!("Application started");
+
+    // The TUI can save the interface language into the user's config file.
+    // That write happens after the sandbox is active, so the config directory
+    // must exist and be writable by then: create it before sandboxing and
+    // hand it to the sandbox as an explicit write path. Headless mode has no
+    // interface to switch, so it leaves the config directory alone.
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "freebsd"))]
+    let config_write_path = if headless {
+        None
+    } else {
+        prepare_config_dir(uid_drop_target)
+    };
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd")))]
+    let config_write_path = if headless { None } else { prepare_config_dir() };
 
     // Process attribution initialization, including eBPF loading, completed
     // synchronously. The prepared lookup is moved into its worker only after
@@ -389,6 +410,7 @@ pub fn run() -> Result<()> {
             mode: sandbox_mode,
             block_network: true, // RustNet is passive, doesn't need TCP
             read_paths,
+            write_paths: config_write_path.into_iter().collect(),
             ..SandboxConfig::default()
         };
         #[cfg(any(target_os = "linux", target_os = "macos", target_os = "freebsd"))]
@@ -429,7 +451,13 @@ pub fn run() -> Result<()> {
     let mut terminal = ui::setup_terminal(backend)?;
     info!("Terminal UI initialized");
 
-    let res = crate::tui::run(&mut terminal, &app, &SHUTDOWN_REQUESTED, &user_config);
+    let res = crate::tui::run(
+        &mut terminal,
+        &app,
+        &SHUTDOWN_REQUESTED,
+        &user_config,
+        lang_from_cli,
+    );
 
     let stop_report = app.stop();
     ui::restore_terminal(&mut terminal)?;
@@ -566,6 +594,126 @@ fn chown_to_uid_drop_target(
             label, path, e
         );
     }
+}
+
+/// Create the user's config directory so the TUI can save the interface
+/// language after the sandbox is active, and return it as a sandbox write
+/// path.
+///
+/// The directory is created with owner-only permissions. When running as
+/// root, it is handed to the uid the process drops to, so the user can still
+/// edit the config afterwards. `None` when the config location cannot be
+/// determined or the directory cannot be created; saving the language then
+/// fails with the underlying reason instead of silently doing nothing.
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "freebsd"))]
+fn prepare_config_dir(
+    uid_drop_target: Option<rustnet_sandbox::privdrop::DropTarget>,
+) -> Option<std::path::PathBuf> {
+    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+
+    let dir = config::config_dir()?;
+    match std::fs::symlink_metadata(&dir) {
+        Ok(metadata) if metadata.file_type().is_symlink() => {
+            // A symlinked config directory is a deliberate user setup, and
+            // chmod or chown on it would hit the link target instead. Leave
+            // it alone: the language is then only changed for this session.
+            warn!(
+                "The config directory '{}' is a symlink; the interface language will not be saved",
+                dir.display()
+            );
+            return None;
+        }
+        Ok(metadata) if !metadata.is_dir() => {
+            warn!(
+                "The config path '{}' is not a directory; the interface language will not be saved",
+                dir.display()
+            );
+            return None;
+        }
+        Ok(_) => {
+            // The directory already exists; its permissions are the user's
+            // choice and stay untouched.
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            let mut builder = std::fs::DirBuilder::new();
+            builder.recursive(true).mode(0o700);
+            if let Err(e) = builder.create(&dir) {
+                warn!(
+                    "Cannot create the config directory '{}': {} (the interface language will not be saved)",
+                    dir.display(),
+                    e
+                );
+                return None;
+            }
+        }
+        Err(e) => {
+            warn!(
+                "Cannot inspect the config directory '{}': {} (the interface language will not be saved)",
+                dir.display(),
+                e
+            );
+            return None;
+        }
+    }
+    if let Some(target) = uid_drop_target {
+        // `O_NOFOLLOW` keeps the chown on the directory itself even when the
+        // path is replaced by a symlink between the check and the open.
+        match std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(&dir)
+            .and_then(|handle| rustnet_sandbox::privdrop::chown_to_target(&handle, target))
+        {
+            Ok(()) => {}
+            Err(e) => warn!(
+                "Failed to chown the config directory '{}' to the runtime identity: {} (the interface language may not be saved)",
+                dir.display(),
+                e
+            ),
+        }
+    }
+    Some(dir)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd")))]
+fn prepare_config_dir() -> Option<std::path::PathBuf> {
+    let dir = config::config_dir()?;
+    match std::fs::symlink_metadata(&dir) {
+        Ok(metadata) if metadata.file_type().is_symlink() => {
+            warn!(
+                "The config directory '{}' is a symlink; the interface language will not be saved",
+                dir.display()
+            );
+            return None;
+        }
+        Ok(metadata) if !metadata.is_dir() => {
+            warn!(
+                "The config path '{}' is not a directory; the interface language will not be saved",
+                dir.display()
+            );
+            return None;
+        }
+        Ok(_) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if let Err(e) = std::fs::create_dir_all(&dir) {
+                warn!(
+                    "Cannot create the config directory '{}': {} (the interface language will not be saved)",
+                    dir.display(),
+                    e
+                );
+                return None;
+            }
+        }
+        Err(e) => {
+            warn!(
+                "Cannot inspect the config directory '{}': {} (the interface language will not be saved)",
+                dir.display(),
+                e
+            );
+            return None;
+        }
+    }
+    Some(dir)
 }
 
 /// Set from the signal handler; the UI loop exits through its normal

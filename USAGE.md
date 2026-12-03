@@ -432,6 +432,19 @@ group_by_process = true
 `rate_unit = "bits"` under `[view]` in `config.toml`. Pressing `r` in Overview
 resets view settings, including the graph layout, to their configured values.
 
+**Available since v1.9.0.** To start with the Chinese interface, set
+`lang = "zh"` under `[view]` in `config.toml`, or pass `--lang zh` on the
+command line. The default is `en`. Press `L` in the TUI to switch between
+English and Chinese right away; the choice is saved back to `[view] lang` in
+`config.toml` and survives a restart. An explicit `--lang` on the command line
+is a one-off override: the language can still be switched in the TUI, but that
+choice is not written to the config file.
+
+```toml
+[view]
+lang = "zh"
+```
+
 For an optional Help shadow, add `[ui]` with `popup_shadow = true` to the same
 config file (default: `false`). `NO_COLOR` or `--no-color` disables the shadow.
 
@@ -561,6 +574,7 @@ rustnet --kubernetes on
 - `Enter` - View detailed information about selected connection
 - `Esc` - Go back to previous view or clear active filter
 - `h` - Toggle a help overlay containing controls for the active tab
+- `L` - Switch the interface between English and Chinese (saved to `[view] lang` in `config.toml`)
 
 The help overlay keeps the active tab visible underneath it and only lists
 controls and concepts that apply to that tab. Tab navigation (`Tab`,

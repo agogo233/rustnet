@@ -154,8 +154,9 @@ fn build_sbpl_network_profile(config: &SandboxConfig, allow_dns_resolution: bool
 /// Build the complete SBPL profile string based on configuration.
 ///
 /// The configured read paths (e.g. GeoIP databases, possibly under /Users)
-/// get `literal` + `subpath` read allows. Output descriptors are opened
-/// before sandboxing; the profile grants no pathname write exceptions.
+/// get `literal` + `subpath` read allows. The configured write paths (the
+/// config directory) get `subpath` read and write allows; every other
+/// writable file is opened before sandboxing.
 fn build_sbpl_profile(config: &SandboxConfig, allow_dns_resolution: bool) -> String {
     let mut profile = String::from(SBPL_PROFILE_BASE);
 
@@ -173,6 +174,28 @@ fn build_sbpl_profile(config: &SandboxConfig, allow_dns_resolution: bool) -> Str
             "\n;; Allow reads from configured read paths (e.g. GeoIP databases)\n\
              (allow file-read-data\n{})\n",
             read_rules.join("\n")
+        );
+    }
+
+    // The configured write paths (the user's config directory) must stay
+    // writable so the TUI can save the interface language. The rules are more
+    // specific than the /Users deny above, so they take precedence over it.
+    let write_rules: Vec<String> = config
+        .write_paths
+        .iter()
+        .map(|p| {
+            let path = sbpl_path(p);
+            format!("    (subpath \"{path}\")")
+        })
+        .collect();
+    if !write_rules.is_empty() {
+        let _ = write!(
+            profile,
+            "\n;; Allow writes to configured write paths (e.g. the config directory)\n\
+             (allow file-read-data\n{})\n\
+             (allow file-write*\n{})\n",
+            write_rules.join("\n"),
+            write_rules.join("\n")
         );
     }
 
@@ -298,6 +321,7 @@ mod tests {
             mode: SandboxMode::BestEffort,
             block_network,
             read_paths: read.iter().map(PathBuf::from).collect(),
+            write_paths: vec![],
             drop_uid: None,
         }
     }
@@ -307,6 +331,26 @@ mod tests {
         let profile = build_sbpl_profile(&config(&["/usr/share/GeoIP"], true), false);
         assert!(profile.contains(r#"(subpath "/usr/share/GeoIP")"#));
         assert!(profile.contains(r#"(literal "/usr/share/GeoIP")"#));
+    }
+
+    #[test]
+    fn test_profile_allows_writes_to_configured_write_paths() {
+        let mut config = config(&[], true);
+        config.write_paths = vec![PathBuf::from("/home/user/.config/rustnet")];
+        let profile = build_sbpl_profile(&config, false);
+        assert!(profile.contains("(allow file-write*"));
+        assert!(profile.contains(r#"(subpath "/home/user/.config/rustnet")"#));
+        // The write allow must come after the broad /Users deny, so the more
+        // specific rule wins.
+        let deny = profile.find("deny file-write*").expect("deny section");
+        let allow = profile.find("allow file-write*").expect("allow section");
+        assert!(allow > deny, "the write allow must follow the deny");
+    }
+
+    #[test]
+    fn test_profile_without_write_paths_has_no_write_allow() {
+        let profile = build_sbpl_profile(&config(&[], true), false);
+        assert!(!profile.contains("allow file-write*"));
     }
 
     #[test]

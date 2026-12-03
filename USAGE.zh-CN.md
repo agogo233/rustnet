@@ -416,6 +416,17 @@ group_by_process = true
 速率显示单位（`bytes` 或 `bits`），可在 `[view]` 下设置 `rate_unit = "bits"`。
 在 Overview 中按 `r` 可将图表布局等视图设置恢复为配置文件中的值。
 
+**自 v1.9.0 起可用。** 如需以中文界面启动，请在 `config.toml` 的 `[view]` 下设置
+`lang = "zh"`，或在命令行传入 `--lang zh`。默认值为 `en`。在 TUI 中按 `L` 可立即在
+英文与中文之间切换；该选择会写回 `config.toml` 的 `[view] lang` 并在重启后保留。
+命令行显式传入的 `--lang` 属于单次覆盖：此时仍可在 TUI 中切换语言，但切换结果不会
+写入配置文件。
+
+```toml
+[view]
+lang = "zh"
+```
+
 如需帮助浮层阴影，在同一配置文件的 `[ui]` 下设置 `popup_shadow = true`
 （默认为 `false`）。`NO_COLOR` 或 `--no-color` 会禁用阴影。
 
@@ -542,6 +553,7 @@ rustnet --kubernetes on
 - `Enter` —— 查看所选连接的详细信息
 - `Esc` —— 返回上一个视图或清除活动过滤器
 - `h`：切换仅包含当前标签页相关操作的帮助浮层
+- `L`：在英文与中文界面之间切换（保存到 `config.toml` 的 `[view] lang`）
 
 帮助浮层会保留其下方的当前标签页，并且只列出适用于该标签页的操作和概念。浮层打开时仍可使用标签页导航键（`Tab`、`Shift+Tab`、`1`-`5`、`Alt+Left` / `Alt+Right`），点击鼠标任意位置即可关闭浮层。
 

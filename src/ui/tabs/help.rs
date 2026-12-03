@@ -174,6 +174,7 @@ impl Component for HelpOverlay {
             (KeyCode::Char('q'), _)
             | (KeyCode::Char('c'), KeyModifiers::CONTROL)
             | (KeyCode::Char('x'), _)
+            | (KeyCode::Char('L'), KeyModifiers::NONE | KeyModifiers::SHIFT)
             | (KeyCode::Tab, _)
             | (KeyCode::BackTab, _)
             | (KeyCode::Char('[' | ']'), KeyModifiers::NONE)
@@ -229,6 +230,11 @@ const GLOBAL_KEYS: &[HelpRow] = &[
         "Alt+←, Alt+→",
         "Back or forward through visited tabs",
         "在已访问标签页间前进或后退",
+    ),
+    (
+        "L",
+        "Toggle the interface language (English/中文)",
+        "切换界面语言（英文/中文）",
     ),
     (
         "x",

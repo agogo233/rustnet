@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add a Chinese interface for the TUI: `--lang <en|zh>` and `[view] lang` in `config.toml` select the startup language, and `L` switches between English and Chinese at runtime. A runtime switch is saved back to `[view] lang` in `config.toml` (preserving comments and unknown keys) so it survives a restart; an explicit `--lang` on the command line stays a one-off override and is not written back.
+
+### Changed
+- Allow the sandbox to keep the user's config directory writable, so the TUI can save the interface language while the filesystem restrictions stay in place.
+
 ## [1.8.0] - 2026-11-30
 
 ### Security

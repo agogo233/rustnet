@@ -607,6 +607,8 @@ pub struct UiState {
     pub show_help: bool,
     pub quit_confirmation: bool,
     pub clear_confirmation: bool,
+    /// Transient status message shown in the status bar for a few seconds
+    /// (clipboard results, language switches). The field name is historical.
     pub clipboard_message: Option<(String, std::time::Instant)>,
     pub filter_mode: bool,
     pub filter_query: String,

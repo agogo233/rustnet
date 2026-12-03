@@ -278,6 +278,36 @@ pub(super) fn apply_landlock(
         }
     }
 
+    // The configured write paths (the user's config directory) must stay
+    // readable and writable so the TUI can save the interface language:
+    // reading the old file, creating the replacement file, writing it, and
+    // renaming it over the old one all happen after the sandbox is active.
+    // The grant stays narrow - regular files and directories only, no links,
+    // sockets, or device nodes.
+    let write_access = AccessFs::from_all(abi)
+        & (AccessFs::ReadFile
+            | AccessFs::ReadDir
+            | AccessFs::WriteFile
+            | AccessFs::MakeReg
+            | AccessFs::MakeDir
+            | AccessFs::RemoveFile
+            | AccessFs::RemoveDir
+            | AccessFs::Truncate
+            | AccessFs::Refer);
+    for path in &config.write_paths {
+        if path.exists() {
+            add_policy_path_rule(
+                &mut ruleset_created,
+                path,
+                write_access,
+                config.mode,
+                &mut path_rule_failures,
+            )?;
+        } else {
+            record_missing_path(config.mode, path, &mut path_rule_failures)?;
+        }
+    }
+
     // DNS resolution needs TCP for truncated responses and responses that do
     // not fit in UDP. Bind remains denied, as do connects to every other TCP
     // port. UDP is not currently mediated by Landlock.
@@ -422,6 +452,7 @@ mod tests {
             mode: SandboxMode::Disabled,
             block_network: true,
             read_paths: vec![],
+            write_paths: vec![],
             drop_uid: None,
         };
         let result = apply_landlock(&config, true).unwrap();
@@ -441,6 +472,7 @@ mod tests {
             mode: SandboxMode::BestEffort,
             block_network: true,
             read_paths: vec![],
+            write_paths: vec![],
             drop_uid: None,
         };
         let result = apply_landlock(&config, true).expect("best-effort must not error");
